@@ -1,0 +1,69 @@
+-- 1. Тип номенклатуры (например: электроника, мебель)
+CREATE TABLE product_types (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL
+);
+
+-- 2. Номенклатура (товары)
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
+    count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0),
+    type_id INTEGER NOT NULL,
+    FOREIGN KEY (type_id) REFERENCES product_types(id) ON DELETE RESTRICT
+);
+
+-- 3. Должности сотрудников
+CREATE TABLE positions (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL
+);
+
+-- 4. Сотрудники
+CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    position_id INTEGER NOT NULL,
+    FOREIGN KEY (position_id) REFERENCES positions(id) ON DELETE RESTRICT
+);
+
+-- 5. Контрагенты (поставщики/покупатели)
+CREATE TABLE contractors (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    phone VARCHAR(50),
+    inn VARCHAR(20),
+    address TEXT
+);
+
+-- 6. Типы документов (приходная/расходная накладная)
+CREATE TABLE document_types (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(50) NOT NULL  -- 'INCOME' или 'OUTCOME'
+);
+
+-- 7. Документы (накладные)
+CREATE TABLE documents (
+    id SERIAL PRIMARY KEY,
+    doc_number VARCHAR(50) NOT NULL,
+    doc_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    doc_type_id INTEGER NOT NULL,      -- приход/расход
+    contractor_id INTEGER NOT NULL,    -- от кого пришло / кому ушло
+    employee_id INTEGER NOT NULL,      -- кто оформил
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (doc_type_id) REFERENCES document_types(id),
+    FOREIGN KEY (contractor_id) REFERENCES contractors(id),
+    FOREIGN KEY (employee_id) REFERENCES employees(id)
+);
+
+-- 8. Содержимое документа (товары в накладной)
+CREATE TABLE document_items (
+    id SERIAL PRIMARY KEY,
+    document_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    price_at_moment DECIMAL(10, 2) NOT NULL CHECK (price_at_moment >= 0),
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id)
+);
